@@ -74,7 +74,7 @@ const upload = multer({
   fileFilter,
   limits: {
     fileSize: 15 * 1024 * 1024,
-    files: 10
+    files: 20
   }
 });
 
@@ -83,6 +83,14 @@ router.post(
   auth(Role.BUYER, Role.VENDOR, Role.ADMIN),
   upload.single('file'),
   UploadController.uploadAvatar
+);
+
+// Bulk product image upload for CSV import (returns { originalName, url }[])
+router.post(
+  '/bulk-products',
+  auth(Role.VENDOR),
+  upload.array('files', 20),
+  UploadController.uploadBulkProducts
 );
 
 // Endpoint accepts an array of files under key 'files' with optional ?folder=deals query

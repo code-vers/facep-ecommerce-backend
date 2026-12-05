@@ -47,7 +47,33 @@ const uploadAvatar = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const uploadBulkProducts = catchAsync(async (req: Request, res: Response) => {
+  const files = req.files as Express.Multer.File[];
+
+  if (!files || files.length === 0) {
+    return sendResponse(res, {
+      statusCode: 400,
+      success: false,
+      message: 'No files were uploaded',
+      data: null
+    });
+  }
+
+  const mapped = files.map((file) => ({
+    originalName: file.originalname,
+    url: `/uploads/products/${file.filename}`
+  }));
+
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Bulk product images uploaded successfully',
+    data: mapped
+  });
+});
+
 export const UploadController = {
   uploadFiles,
-  uploadAvatar
+  uploadAvatar,
+  uploadBulkProducts
 };
