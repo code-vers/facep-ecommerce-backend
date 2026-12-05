@@ -9,7 +9,7 @@ const colorSchema = z
 
 const productVariantSchema = z.object({
   sku: z.string().trim().min(1, 'Variant SKU is required').max(100),
-  image: optionalText(500),
+  image: optionalText(2000),
   color: optionalText(50),
   size: optionalText(50),
   material: optionalText(100),
@@ -23,7 +23,7 @@ const productSpecificationSchema = z.object({
   value: z.string().trim().min(1, 'Specification value is required').max(500)
 });
 
-const productBodySchema = z
+export const productBodySchema = z
   .object({
     name: z.string().trim().min(2, 'Product name is required').max(200),
     sku: z.string().trim().min(1, 'SKU is required').max(100),
@@ -35,8 +35,8 @@ const productBodySchema = z
     tags: z.array(z.string().trim().min(1).max(50)).max(30).default([]),
     condition: z.nativeEnum(Condition).default(Condition.NEW),
     availableColors: z.array(colorSchema).max(30).default([]),
-    thumbnail: z.string().trim().min(1, 'Thumbnail is required').max(500),
-    previewImages: z.array(z.string().trim().min(1).max(500)).max(10).default([]),
+    thumbnail: z.string().trim().min(1, 'Thumbnail is required').max(2000),
+    previewImages: z.array(z.string().trim().min(1).max(2000)).max(10).default([]),
     hasVariants: z.boolean().default(false),
     variants: z.array(productVariantSchema).max(100).default([]),
     basePrice: z.number().finite().min(0, 'Price must be non-negative'),

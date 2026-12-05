@@ -1,7 +1,9 @@
 import type { RequestHandler } from 'express';
+import AppError from '../../errors/AppError';
 import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import { ProductService } from './product.service';
+import { ProductBulkImportService } from './productBulkImport.service';
 
 const createProduct: RequestHandler = catchAsync(async (req, res) => {
   const result = await ProductService.createProduct(req.user!.userId, req.body);
@@ -295,14 +297,67 @@ const updateProductGroceryStatus: RequestHandler = catchAsync(async (req, res) =
 });
 
 const batchUpdateGroceries: RequestHandler = catchAsync(async (req, res) => {
-  const result = await ProductService.batchUpdateGroceries(
-    req.body.productIds,
-    req.body.isGrocery
-  );
+  const result = await ProductService.batchUpdateGroceries(req.body.productIds, req.body.isGrocery);
   sendResponse(res, {
     statusCode: 200,
     success: true,
     message: 'Grocery products updated successfully',
+    data: result
+  });
+});
+
+const parseImageMap = (raw: unknown): Record<string, string> | undefined => {
+  if (!raw || typeof raw !== 'string') return undefined;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, string>;
+    }
+  } catch {
+    throw new AppError(400, 'Invalid imageMap JSON payload');
+  }
+  return undefined;
+};
+
+const getBulkImportReference: RequestHandler = catchAsync(async (_req, res) => {
+  const result = await ProductBulkImportService.getBulkImportReference();
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Bulk import reference catalog retrieved successfully',
+    data: result
+  });
+});
+
+const previewBulkProductCsv: RequestHandler = catchAsync(async (req, res) => {
+  if (!req.file?.buffer) {
+    throw new AppError(400, 'CSV file is required');
+  }
+  const imageMap = parseImageMap(req.body?.imageMap);
+  const result = await ProductBulkImportService.previewBulkProductCsv(req.file.buffer, imageMap);
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'CSV parsed and validated successfully',
+    data: result
+  });
+});
+
+const commitBulkProductCsv: RequestHandler = catchAsync(async (req, res) => {
+  if (!req.file?.buffer) {
+    throw new AppError(400, 'CSV file is required');
+  }
+  const imageMap = parseImageMap(req.body?.imageMap);
+  const skipInvalidRows = req.body?.skipInvalidRows !== 'false';
+  const result = await ProductBulkImportService.commitBulkProductCsv(
+    req.user!.userId,
+    req.file.buffer,
+    { imageMap, skipInvalidRows }
+  );
+  sendResponse(res, {
+    statusCode: 201,
+    success: true,
+    message: `Imported ${result.summary.createdCount} product(s) successfully`,
     data: result
   });
 });
@@ -332,5 +387,8 @@ export const ProductController = {
   updateProductToysAndGamesStatus,
   batchUpdateToysAndGames,
   updateProductGroceryStatus,
-  batchUpdateGroceries
+  batchUpdateGroceries,
+  getBulkImportReference,
+  previewBulkProductCsv,
+  commitBulkProductCsv
 };

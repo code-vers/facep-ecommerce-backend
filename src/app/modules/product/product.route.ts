@@ -1,5 +1,6 @@
 import { Role } from '@prisma/client';
 import express from 'express';
+import multer from 'multer';
 import auth from '../../middlewares/auth';
 import validateRequest from '../../middlewares/validateRequest';
 import { ProductController } from './product.controller';
@@ -7,9 +8,45 @@ import { ProductValidation } from './product.validation';
 
 const router = express.Router();
 
+const csvUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB CSV max
+    files: 1
+  },
+  fileFilter: (_req, file, cb) => {
+    const lower = file.originalname.toLowerCase();
+    const mime = (file.mimetype || '').toLowerCase();
+    if (
+      lower.endsWith('.csv') ||
+      mime === 'text/csv' ||
+      mime === 'application/csv' ||
+      mime === 'application/vnd.ms-excel' ||
+      mime === 'text/plain'
+    ) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only .csv files are allowed'));
+    }
+  }
+});
+
 router.get('/', ProductController.getPublicProducts);
 router.get('/facets', ProductController.getPublicFacets);
 router.get('/top-categories-showcase', ProductController.getTopCategoriesShowcase);
+router.get('/bulk-import/reference', auth(Role.VENDOR), ProductController.getBulkImportReference);
+router.post(
+  '/bulk-import/preview',
+  auth(Role.VENDOR),
+  csvUpload.single('file'),
+  ProductController.previewBulkProductCsv
+);
+router.post(
+  '/bulk-import/commit',
+  auth(Role.VENDOR),
+  csvUpload.single('file'),
+  ProductController.commitBulkProductCsv
+);
 router.get('/admin', auth(Role.ADMIN), ProductController.getAdminProducts);
 router.get('/vendor/mine', auth(Role.VENDOR), ProductController.getVendorProducts);
 router.get('/vendor/stats', auth(Role.VENDOR, Role.ADMIN), ProductController.getVendorStats);
