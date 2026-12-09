@@ -1,7 +1,11 @@
+import fs from 'fs';
 import nodemailer from 'nodemailer';
+import path from 'path';
 
 import config from '../config';
 import { logger } from './logger';
+
+export const COMPANY_LOGO_CID = 'facep-company-logo';
 
 const transporter = nodemailer.createTransport({
   host: config.smtp.host,
@@ -13,15 +17,37 @@ const transporter = nodemailer.createTransport({
   }
 });
 
-export const sendEmail = async (to: string, subject: string, html: string): Promise<void> => {
+export type EmailAttachment = NonNullable<nodemailer.SendMailOptions['attachments']>[number];
+
+export const getCompanyLogoAttachments = (): EmailAttachment[] => {
+  const logoPath = path.join(process.cwd(), 'assets', 'logo.jpg');
+  if (!fs.existsSync(logoPath)) {
+    return [];
+  }
+  return [
+    {
+      filename: 'facep-logo.jpg',
+      path: logoPath,
+      cid: COMPANY_LOGO_CID
+    }
+  ];
+};
+
+export const sendEmail = async (
+  to: string,
+  subject: string,
+  html: string,
+  attachments?: EmailAttachment[]
+): Promise<void> => {
   try {
     const info = await transporter.sendMail({
       from: config.smtp.from,
       to,
       subject,
-      html
+      html,
+      ...(attachments?.length ? { attachments } : {})
     });
-    logger.info(`Message sent: ${info.messageId}`);
+    logger.info(`Message sent to ${to}: ${info.messageId}`);
 
     // Preview only available when sending through an Ethereal account
     const previewUrl = nodemailer.getTestMessageUrl(info);

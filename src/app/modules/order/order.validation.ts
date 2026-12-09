@@ -1,3 +1,4 @@
+import { OrderStatus } from '@prisma/client';
 import { z } from 'zod';
 
 const getMyOrdersQuerySchema = z.object({
@@ -17,7 +18,21 @@ const cancelOrderSchema = z.object({
   })
 });
 
+const confirmPaymentSchema = z.object({
+  body: z.object({
+    orderNumber: z.string().trim().min(1, 'Order number is required')
+  })
+});
+
+const updateOrderStatusSchema = z.object({
+  body: z.object({
+    status: z.nativeEnum(OrderStatus)
+  })
+});
+
 export const OrderValidation = {
   getMyOrdersQuerySchema,
-  cancelOrderSchema
+  cancelOrderSchema,
+  confirmPaymentSchema,
+  updateOrderStatusSchema
 };
