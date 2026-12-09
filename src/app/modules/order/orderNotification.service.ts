@@ -14,7 +14,8 @@ const toNumber = (val: unknown): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const getSupportEmail = (): string => config.smtp.user || config.admin.email || 'support@facep.com';
+const getSupportEmail = (): string =>
+  process.env.SUPPORT_EMAIL || config.smtp.user || config.admin.email || 'support@many-faces.com';
 
 const sendOrderPlacedNotifications = async (orderId: string): Promise<void> => {
   try {

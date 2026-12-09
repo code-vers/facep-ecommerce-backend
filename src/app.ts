@@ -14,6 +14,7 @@ import sendResponse from './app/utils/sendResponse';
 import { OrderController } from './app/modules/order/order.controller';
 
 const app: Application = express();
+app.set('trust proxy', 1);
 
 const corsOptions: CorsOptions = {
   origin:

@@ -1,11 +1,14 @@
 import fs from 'fs';
 import nodemailer from 'nodemailer';
 import path from 'path';
+import { Resend, type Attachment as ResendAttachment } from 'resend';
 
 import config from '../config';
 import { logger } from './logger';
 
 export const COMPANY_LOGO_CID = 'facep-company-logo';
+
+const resendClient = config.resend.apiKey ? new Resend(config.resend.apiKey) : null;
 
 const transporter = nodemailer.createTransport({
   host: config.smtp.host,
@@ -28,9 +31,37 @@ export const getCompanyLogoAttachments = (): EmailAttachment[] => {
     {
       filename: 'facep-logo.jpg',
       path: logoPath,
-      cid: COMPANY_LOGO_CID
+      cid: COMPANY_LOGO_CID,
+      contentType: 'image/jpeg'
     }
   ];
+};
+
+export const toResendAttachments = (
+  attachments?: EmailAttachment[]
+): ResendAttachment[] | undefined => {
+  if (!attachments?.length) return undefined;
+
+  const mapped: ResendAttachment[] = [];
+  for (const att of attachments) {
+    let contentBuffer: Buffer | string | undefined;
+    if (Buffer.isBuffer(att.content) || typeof att.content === 'string') {
+      contentBuffer = att.content;
+    } else if (typeof att.path === 'string' && fs.existsSync(att.path)) {
+      contentBuffer = fs.readFileSync(att.path);
+    }
+
+    if (!contentBuffer) continue;
+
+    mapped.push({
+      filename: att.filename || 'attachment',
+      content: contentBuffer,
+      ...(att.contentType ? { contentType: att.contentType } : {}),
+      ...(att.cid ? { contentId: att.cid } : {})
+    });
+  }
+
+  return mapped.length > 0 ? mapped : undefined;
 };
 
 export const sendEmail = async (
@@ -40,6 +71,25 @@ export const sendEmail = async (
   attachments?: EmailAttachment[]
 ): Promise<void> => {
   try {
+    if (resendClient) {
+      const resendAttachments = toResendAttachments(attachments);
+      const { data, error } = await resendClient.emails.send({
+        from: config.resend.from,
+        to,
+        subject,
+        html,
+        ...(resendAttachments ? { attachments: resendAttachments } : {})
+      });
+
+      if (error) {
+        logger.error('Failed to send email via Resend:', error);
+        return;
+      }
+
+      logger.info(`Resend email sent to ${to}: ${data?.id}`);
+      return;
+    }
+
     const info = await transporter.sendMail({
       from: config.smtp.from,
       to,
@@ -47,7 +97,7 @@ export const sendEmail = async (
       html,
       ...(attachments?.length ? { attachments } : {})
     });
-    logger.info(`Message sent to ${to}: ${info.messageId}`);
+    logger.info(`SMTP message sent to ${to}: ${info.messageId}`);
 
     // Preview only available when sending through an Ethereal account
     const previewUrl = nodemailer.getTestMessageUrl(info);
