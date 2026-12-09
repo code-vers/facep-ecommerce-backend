@@ -6,8 +6,13 @@ import validateRequest from '../../middlewares/validateRequest';
 
 const router = Router();
 
-// Allow guests or logged in users for checkout
+// Allow guests or logged in users for checkout & Stripe return verification
 router.post('/create-session', OrderController.createCheckoutSession);
+router.post(
+  '/confirm-payment',
+  validateRequest(OrderValidation.confirmPaymentSchema),
+  OrderController.confirmPayment
+);
 
 // Fetch logged in user orders
 router.get(
@@ -29,6 +34,7 @@ router.get('/vendor-orders', auth('VENDOR', 'ADMIN'), OrderController.getVendorO
 router.patch(
   '/vendor-orders/:orderId/status',
   auth('VENDOR', 'ADMIN'),
+  validateRequest(OrderValidation.updateOrderStatusSchema),
   OrderController.updateOrderStatus
 );
 router.delete('/vendor-orders/:orderId', auth('VENDOR', 'ADMIN'), OrderController.deleteOrder);

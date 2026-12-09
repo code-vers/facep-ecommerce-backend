@@ -36,6 +36,18 @@ export const OrderController = {
     res.json({ received: true });
   }),
 
+  confirmPayment: catchAsync(async (req: Request, res: Response) => {
+    const { orderNumber } = req.body as { orderNumber: string };
+    const result = await OrderService.confirmOrderPayment(orderNumber);
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: 'Payment confirmation checked',
+      data: result
+    });
+  }),
+
   getMyOrders: catchAsync(async (req: Request, res: Response) => {
     const userId = (req as Request & { user: { userId: string } }).user.userId;
     const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;

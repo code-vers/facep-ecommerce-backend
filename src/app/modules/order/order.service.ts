@@ -1,6 +1,10 @@
+import { OrderStatus } from '@prisma/client';
+import config from '../../config';
 import AppError from '../../errors/AppError';
+import { logger } from '../../utils/logger';
 import prisma from '../../utils/prisma';
 import Stripe from 'stripe';
+import { OrderNotificationService } from './orderNotification.service';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_mock', {
   apiVersion: '2026-07-29.dahlia'
@@ -123,7 +127,7 @@ export const OrderService = {
       });
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const frontendUrl = config.frontendUrl;
 
     try {
       const sessionParams: Stripe.Checkout.SessionCreateParams = {
@@ -165,6 +169,105 @@ export const OrderService = {
     }
   },
 
+  async finalizePaidOrder(orderId: string) {
+    // Claim transition atomically so Stripe webhook retries + /checkout/success confirm never double-credit or double-email
+    const claimed = await prisma.order.updateMany({
+      where: { id: orderId, status: 'PENDING_PAYMENT' },
+      data: { status: 'PAID' }
+    });
+
+    if (claimed.count === 0) {
+      return null;
+    }
+
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true }
+    });
+
+    if (!order) return null;
+
+    const productIds = order.items.map((i) => i.productId);
+    const products = await prisma.product.findMany({
+      where: { id: { in: productIds } },
+      select: { id: true, vendorId: true }
+    });
+
+    const vendorMap = new Map<string, string>();
+    products.forEach((p) => {
+      if (p.vendorId) vendorMap.set(p.id, p.vendorId);
+    });
+
+    const earningsByVendor: Record<string, number> = {};
+
+    order.items.forEach((item) => {
+      const vendorId = vendorMap.get(item.productId);
+      if (vendorId) {
+        const totalItemPrice = Number(item.price) * item.quantity;
+        earningsByVendor[vendorId] = (earningsByVendor[vendorId] || 0) + totalItemPrice;
+      }
+    });
+
+    // Create earnings and update pending balance
+    for (const [vendorId, totalSales] of Object.entries(earningsByVendor)) {
+      const adminCommission = totalSales * 0.1; // 10%
+      const vendorAmount = totalSales * 0.9; // 90%
+
+      await prisma.orderEarning.create({
+        data: {
+          orderId,
+          vendorId,
+          amount: vendorAmount,
+          adminCommission,
+          isCleared: false
+        }
+      });
+
+      await prisma.vendorWallet.upsert({
+        where: { vendorId },
+        update: {
+          pendingBalance: { increment: vendorAmount }
+        },
+        create: {
+          vendorId,
+          pendingBalance: vendorAmount,
+          availableBalance: 0,
+          totalWithdrawn: 0
+        }
+      });
+    }
+
+    await OrderNotificationService.sendOrderPlacedNotifications(orderId);
+    return order;
+  },
+
+  async confirmOrderPayment(orderNumber: string) {
+    const order = await prisma.order.findUnique({
+      where: { orderNumber },
+      select: { id: true, orderNumber: true, status: true, stripeSessionId: true }
+    });
+
+    if (!order) {
+      throw new AppError(404, 'Order not found');
+    }
+
+    if (order.status !== 'PENDING_PAYMENT' || !order.stripeSessionId) {
+      return { orderNumber: order.orderNumber, status: order.status };
+    }
+
+    try {
+      const session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
+      if (session.payment_status === 'paid') {
+        await OrderService.finalizePaidOrder(order.id);
+        return { orderNumber: order.orderNumber, status: 'PAID' };
+      }
+    } catch (err) {
+      logger.warn(`Unable to verify Stripe session for order ${orderNumber}:`, err);
+    }
+
+    return { orderNumber: order.orderNumber, status: order.status };
+  },
+
   async handleWebhook(body: Buffer, signature: string) {
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
     if (!webhookSecret) return;
@@ -182,70 +285,7 @@ export const OrderService = {
     if (event.type === 'checkout.session.completed') {
       const session = event.data.object as Stripe.Checkout.Session;
       if (session.client_reference_id) {
-        const orderId = session.client_reference_id as string;
-
-        await prisma.order.update({
-          where: { id: orderId },
-          data: { status: 'PAID' }
-        });
-
-        // Calculate and distribute earnings
-        const order = await prisma.order.findUnique({
-          where: { id: orderId },
-          include: { items: true }
-        });
-
-        if (order) {
-          const productIds = order.items.map((i) => i.productId);
-          const products = await prisma.product.findMany({
-            where: { id: { in: productIds } },
-            select: { id: true, vendorId: true }
-          });
-
-          const vendorMap = new Map<string, string>();
-          products.forEach((p) => {
-            if (p.vendorId) vendorMap.set(p.id, p.vendorId);
-          });
-
-          const earningsByVendor: Record<string, number> = {};
-
-          order.items.forEach((item) => {
-            const vendorId = vendorMap.get(item.productId);
-            if (vendorId) {
-              const totalItemPrice = Number(item.price) * item.quantity;
-              earningsByVendor[vendorId] = (earningsByVendor[vendorId] || 0) + totalItemPrice;
-            }
-          });
-
-          // Create earnings and update pending balance
-          for (const [vendorId, totalSales] of Object.entries(earningsByVendor)) {
-            const adminCommission = totalSales * 0.1; // 10%
-            const vendorAmount = totalSales * 0.9; // 90%
-
-            await prisma.orderEarning.create({
-              data: {
-                orderId,
-                vendorId,
-                amount: vendorAmount,
-                adminCommission,
-                isCleared: false
-              }
-            });
-
-            await prisma.vendorWallet.upsert({
-              where: { vendorId },
-              update: {
-                pendingBalance: { increment: vendorAmount }
-              },
-              create: {
-                vendorId,
-                pendingBalance: vendorAmount,
-                availableBalance: 0,
-                totalWithdrawn: 0
-              }
-            });
-          }
-        }
+        await OrderService.finalizePaidOrder(session.client_reference_id);
       }
     }
   },
@@ -457,20 +497,32 @@ export const OrderService = {
   },
 
   async updateOrderStatus(orderId: string, status: string, vendorId: string) {
+    if (!Object.values(OrderStatus).includes(status as OrderStatus)) {
+      throw new AppError(400, `Invalid order status: ${status}`);
+    }
+
     if (vendorId !== 'ADMIN_BYPASS') {
       const products = await prisma.product.findMany({ where: { vendorId }, select: { id: true } });
       const productIds = products.map((p) => p.id);
-      const order = await prisma.order.findFirst({
+      const authorizedOrder = await prisma.order.findFirst({
         where: { id: orderId, items: { some: { productId: { in: productIds } } } }
       });
-      if (!order) {
-        throw new Error('Order not found or unauthorized');
+      if (!authorizedOrder) {
+        throw new AppError(404, 'Order not found or unauthorized');
       }
+    }
+
+    const existingOrder = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, status: true }
+    });
+    if (!existingOrder) {
+      throw new AppError(404, 'Order not found');
     }
 
     const updated = await prisma.order.update({
       where: { id: orderId },
-      data: { status: status as any }
+      data: { status: status as OrderStatus }
     });
 
     if (status === 'DELIVERED') {
@@ -493,6 +545,13 @@ export const OrderService = {
           }
         });
       }
+    }
+
+    if (existingOrder.status !== updated.status) {
+      await OrderNotificationService.sendOrderStatusUpdatedNotification(
+        updated.id,
+        existingOrder.status
+      );
     }
 
     return updated;
