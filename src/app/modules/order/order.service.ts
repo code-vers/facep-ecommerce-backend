@@ -26,7 +26,11 @@ interface CheckoutItem {
 }
 
 export const OrderService = {
-  async createCheckoutSession(payload: Record<string, unknown>, userId?: string) {
+  async createCheckoutSession(
+    payload: Record<string, unknown>,
+    userId?: string,
+    requestOrigin?: string
+  ) {
     const items = payload.items as CheckoutItem[];
     const formData = payload.formData as Record<string, string>;
     const subtotal = payload.subtotal as number;
@@ -127,7 +131,10 @@ export const OrderService = {
       });
     }
 
-    const frontendUrl = config.frontendUrl;
+    const frontendUrl = (process.env.FRONTEND_URL || requestOrigin || config.frontendUrl).replace(
+      /\/+$/,
+      ''
+    );
 
     try {
       const sessionParams: Stripe.Checkout.SessionCreateParams = {

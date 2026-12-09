@@ -16,12 +16,23 @@ export const OrderController = {
       try {
         const decoded = jwt.verify(token, config.jwt.accessSecret) as { userId: string };
         userId = decoded.userId;
-      } catch (error) {
+      } catch {
         // Ignore invalid tokens for checkout (fallback to guest)
       }
     }
 
-    const result = await OrderService.createCheckoutSession(req.body, userId);
+    let requestOrigin: string | undefined;
+    if (typeof req.headers.origin === 'string' && req.headers.origin.startsWith('http')) {
+      requestOrigin = req.headers.origin;
+    } else if (typeof req.headers.referer === 'string' && req.headers.referer.startsWith('http')) {
+      try {
+        requestOrigin = new URL(req.headers.referer).origin;
+      } catch {
+        // Ignore invalid referer
+      }
+    }
+
+    const result = await OrderService.createCheckoutSession(req.body, userId, requestOrigin);
     sendResponse(res, {
       statusCode: 200,
       success: true,
