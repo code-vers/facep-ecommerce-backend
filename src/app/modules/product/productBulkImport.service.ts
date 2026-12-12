@@ -125,6 +125,9 @@ const CANONICAL_HEADER_MAP: Record<string, string> = {
   previewimages: 'previewImages',
   gallery: 'previewImages',
   additionalimages: 'previewImages',
+  previewvideos: 'previewVideos',
+  videos: 'previewVideos',
+  videourl: 'previewVideos',
   hasvariants: 'hasVariants',
   variantsku: 'variantSku',
   variantcolor: 'variantColor',
@@ -613,6 +616,11 @@ export const buildBulkProductCandidates = (
       .map((item) => resolveImageValue(item, 'previewImages', fieldErrors, options?.imageMap))
       .filter(Boolean);
 
+    const previewVideosRawList = parseDelimitedList(baseRow.previewVideos, /[|;]/);
+    const previewVideos = previewVideosRawList
+      .map((item) => resolveImageValue(item, 'previewVideos', fieldErrors, options?.imageMap))
+      .filter(Boolean);
+
     // Condition & Enums
     const rawCondition = (baseRow.condition || Condition.NEW).trim().toUpperCase();
     if (!Object.values(Condition).includes(rawCondition as Condition)) {
@@ -734,6 +742,7 @@ export const buildBulkProductCandidates = (
       availableColors,
       thumbnail,
       previewImages,
+      previewVideos,
       hasVariants,
       variants,
       basePrice: basePrice ?? -1,

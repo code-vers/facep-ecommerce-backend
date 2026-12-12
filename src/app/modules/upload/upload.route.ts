@@ -40,6 +40,10 @@ const storage = multer.diskStorage({
       else if (mime.includes('png')) ext = '.png';
       else if (mime.includes('webp')) ext = '.webp';
       else if (mime.includes('gif')) ext = '.gif';
+      else if (mime.includes('mp4')) ext = '.mp4';
+      else if (mime.includes('webm')) ext = '.webm';
+      else if (mime.includes('quicktime')) ext = '.mov';
+      else if (mime.includes('ogg')) ext = '.ogg';
       else ext = '.png';
     }
 
@@ -48,7 +52,7 @@ const storage = multer.diskStorage({
   }
 });
 
-// Validate mime types to allow images
+// Validate mime types & extensions to allow images and product videos
 const allowedMimeTypes = new Set([
   'image/jpeg',
   'image/jpg',
@@ -56,16 +60,40 @@ const allowedMimeTypes = new Set([
   'image/webp',
   'image/gif',
   'image/avif',
-  'image/svg+xml'
+  'image/svg+xml',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/ogg',
+  'video/x-m4v'
+]);
+const allowedExtensions = new Set([
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.gif',
+  '.avif',
+  '.svg',
+  '.mp4',
+  '.webm',
+  '.mov',
+  '.m4v',
+  '.ogv',
+  '.ogg'
 ]);
 const fileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const mime = (file.mimetype || '').toLowerCase();
+  const ext = path.extname(file.originalname || '').toLowerCase();
   if (
-    allowedMimeTypes.has(file.mimetype?.toLowerCase()) ||
-    (file.mimetype && file.mimetype.toLowerCase().startsWith('image/'))
+    allowedMimeTypes.has(mime) ||
+    mime.startsWith('image/') ||
+    mime.startsWith('video/') ||
+    allowedExtensions.has(ext)
   ) {
     cb(null, true);
   } else {
-    cb(new Error('Only image files are allowed!'));
+    cb(new Error('Only image and video files are allowed!'));
   }
 };
 
@@ -73,7 +101,7 @@ const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 15 * 1024 * 1024,
+    fileSize: 100 * 1024 * 1024, // Up to 100MB for product videos
     files: 20
   }
 });

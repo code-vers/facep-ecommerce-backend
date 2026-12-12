@@ -26,6 +26,7 @@ interface ProductPayload {
   tags?: string[];
   availableColors?: string[];
   previewImages?: string[];
+  previewVideos?: string[];
   isActive?: boolean;
   [key: string]: unknown;
 }
@@ -155,6 +156,7 @@ const normalizePayload = (payload: ProductPayload): ProductPayload => ({
   tags: cleanTextArray(payload.tags),
   availableColors: cleanTextArray(payload.availableColors),
   previewImages: cleanTextArray(payload.previewImages),
+  previewVideos: cleanTextArray(payload.previewVideos),
   specifications: (payload.specifications ?? []).filter(
     (specification) => specification.name.trim() && specification.value.trim()
   )
@@ -195,6 +197,7 @@ const createProduct = async (vendorId: string, rawPayload: ProductPayload) => {
         tags: payload.tags ?? [],
         availableColors: payload.availableColors ?? [],
         previewImages: payload.previewImages ?? [],
+        previewVideos: payload.previewVideos ?? [],
         variants: payload.variants?.length ? { create: payload.variants } : undefined,
         specifications: payload.specifications?.length
           ? { create: payload.specifications }

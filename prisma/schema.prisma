@@ -224,6 +224,7 @@ model Product {
 
   thumbnail     String
   previewImages String[]
+  previewVideos String[]         @default([])
   hasVariants   Boolean          @default(false)
   variants      ProductVariant[]
 

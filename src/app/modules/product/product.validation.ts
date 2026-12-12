@@ -37,6 +37,7 @@ export const productBodySchema = z
     availableColors: z.array(colorSchema).max(30).default([]),
     thumbnail: z.string().trim().min(1, 'Thumbnail is required').max(2000),
     previewImages: z.array(z.string().trim().min(1).max(2000)).max(10).default([]),
+    previewVideos: z.array(z.string().trim().min(1).max(2000)).max(5).default([]),
     hasVariants: z.boolean().default(false),
     variants: z.array(productVariantSchema).max(100).default([]),
     basePrice: z.number().finite().min(0, 'Price must be non-negative'),
