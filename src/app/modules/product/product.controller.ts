@@ -100,9 +100,11 @@ const getVendorStats: RequestHandler = catchAsync(async (req, res) => {
 });
 
 const getVendorProductById: RequestHandler = catchAsync(async (req, res) => {
+  const isAdmin = req.user?.role === 'ADMIN';
   const result = await ProductService.getVendorProductById(
     req.user!.userId,
-    req.params.id as string
+    req.params.id as string,
+    isAdmin
   );
   sendResponse(res, {
     statusCode: 200,
@@ -113,10 +115,12 @@ const getVendorProductById: RequestHandler = catchAsync(async (req, res) => {
 });
 
 const updateProduct: RequestHandler = catchAsync(async (req, res) => {
+  const isAdmin = req.user?.role === 'ADMIN';
   const result = await ProductService.updateProduct(
     req.user!.userId,
     req.params.id as string,
-    req.body
+    req.body,
+    isAdmin
   );
   sendResponse(res, {
     statusCode: 200,
@@ -170,7 +174,12 @@ const removeProductPromotion: RequestHandler = catchAsync(async (req, res) => {
 });
 
 const deleteProduct: RequestHandler = catchAsync(async (req, res) => {
-  const result = await ProductService.deleteProduct(req.user!.userId, req.params.id as string);
+  const isAdmin = req.user?.role === 'ADMIN';
+  const result = await ProductService.deleteProduct(
+    req.user!.userId,
+    req.params.id as string,
+    isAdmin
+  );
   sendResponse(res, {
     statusCode: 200,
     success: true,

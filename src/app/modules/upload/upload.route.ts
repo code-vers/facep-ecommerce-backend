@@ -88,7 +88,7 @@ router.post(
 // Bulk product image upload for CSV import (returns { originalName, url }[])
 router.post(
   '/bulk-products',
-  auth(Role.VENDOR),
+  auth(Role.VENDOR, Role.ADMIN),
   upload.array('files', 20),
   UploadController.uploadBulkProducts
 );

@@ -552,17 +552,22 @@ const getVendorStats = async (vendorId?: string) => {
   };
 };
 
-const getVendorProductById = async (vendorId: string, id: string) => {
+const getVendorProductById = async (vendorId: string, id: string, isAdmin = false) => {
   const product = await prisma.product.findFirst({
-    where: { id, vendorId },
+    where: isAdmin ? { id } : { id, vendorId },
     include: productInclude
   });
   if (!product) throw new AppError(404, 'Product not found');
   return product;
 };
 
-const updateProduct = async (vendorId: string, id: string, rawPayload: ProductPayload) => {
-  await getVendorProductById(vendorId, id);
+const updateProduct = async (
+  vendorId: string,
+  id: string,
+  rawPayload: ProductPayload,
+  isAdmin = false
+) => {
+  await getVendorProductById(vendorId, id, isAdmin);
   const payload = normalizePayload(rawPayload);
   await Promise.all([assertReferences(payload), assertUniqueSkus(payload, id)]);
   const slug = payload.name ? await createUniqueSlug(payload.name, id) : undefined;
@@ -646,8 +651,8 @@ const removeProductPromotion = async (vendorId: string, id: string) => {
   });
 };
 
-const deleteProduct = async (vendorId: string, id: string) => {
-  await getVendorProductById(vendorId, id);
+const deleteProduct = async (vendorId: string, id: string, isAdmin = false) => {
+  await getVendorProductById(vendorId, id, isAdmin);
   return prisma.product.delete({ where: { id } });
 };
 

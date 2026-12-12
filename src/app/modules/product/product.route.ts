@@ -34,27 +34,31 @@ const csvUpload = multer({
 router.get('/', ProductController.getPublicProducts);
 router.get('/facets', ProductController.getPublicFacets);
 router.get('/top-categories-showcase', ProductController.getTopCategoriesShowcase);
-router.get('/bulk-import/reference', auth(Role.VENDOR), ProductController.getBulkImportReference);
+router.get(
+  '/bulk-import/reference',
+  auth(Role.VENDOR, Role.ADMIN),
+  ProductController.getBulkImportReference
+);
 router.post(
   '/bulk-import/preview',
-  auth(Role.VENDOR),
+  auth(Role.VENDOR, Role.ADMIN),
   csvUpload.single('file'),
   ProductController.previewBulkProductCsv
 );
 router.post(
   '/bulk-import/commit',
-  auth(Role.VENDOR),
+  auth(Role.VENDOR, Role.ADMIN),
   csvUpload.single('file'),
   ProductController.commitBulkProductCsv
 );
 router.get('/admin', auth(Role.ADMIN), ProductController.getAdminProducts);
 router.get('/vendor/mine', auth(Role.VENDOR), ProductController.getVendorProducts);
 router.get('/vendor/stats', auth(Role.VENDOR, Role.ADMIN), ProductController.getVendorStats);
-router.get('/vendor/:id', auth(Role.VENDOR), ProductController.getVendorProductById);
+router.get('/vendor/:id', auth(Role.VENDOR, Role.ADMIN), ProductController.getVendorProductById);
 
 router.post(
   '/',
-  auth(Role.VENDOR),
+  auth(Role.VENDOR, Role.ADMIN),
   validateRequest(ProductValidation.createProductValidationSchema),
   ProductController.createProduct
 );
@@ -132,7 +136,7 @@ router.patch(
 );
 router.patch(
   '/:id',
-  auth(Role.VENDOR),
+  auth(Role.VENDOR, Role.ADMIN),
   validateRequest(ProductValidation.updateProductValidationSchema),
   ProductController.updateProduct
 );
@@ -149,7 +153,7 @@ router.patch(
   ProductController.updateProductPromotion
 );
 router.delete('/:id/promotion', auth(Role.VENDOR), ProductController.removeProductPromotion);
-router.delete('/:id', auth(Role.VENDOR), ProductController.deleteProduct);
+router.delete('/:id', auth(Role.VENDOR, Role.ADMIN), ProductController.deleteProduct);
 router.get('/:slug', ProductController.getPublicProductBySlug);
 router.get('/:slug/related', ProductController.getRelatedProducts);
 
