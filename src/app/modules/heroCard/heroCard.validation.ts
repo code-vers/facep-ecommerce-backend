@@ -5,6 +5,11 @@ const hexColorSchema = z
   .trim()
   .regex(/^#(?:[0-9a-fA-F]{3}){1,2}$/, 'Color must be a valid hex code (e.g. #1F2937)');
 
+const heroCardItemSchema = z.object({
+  imageUrl: z.string().trim().min(1, 'Image is required').max(2000),
+  subcategoryId: z.string().trim().min(1, 'Subcategory is required')
+});
+
 const createHeroCardValidationSchema = z.object({
   body: z
     .object({
@@ -15,7 +20,12 @@ const createHeroCardValidationSchema = z.object({
       textColor: hexColorSchema.optional().default('#FFFFFF'),
       categoryId: z.string().trim().min(1, 'Redirect category is required'),
       sortOrder: z.number().int().min(0).optional().default(0),
-      isActive: z.boolean().optional().default(true)
+      isActive: z.boolean().optional().default(true),
+      items: z
+        .array(heroCardItemSchema)
+        .max(4, 'At most 4 subcategory images are allowed')
+        .optional()
+        .default([])
     })
     .superRefine((data, ctx) => {
       if (!data.imageUrl && !data.backgroundColor) {
@@ -23,6 +33,13 @@ const createHeroCardValidationSchema = z.object({
           code: 'custom',
           path: ['imageUrl'],
           message: 'Either media (image/video) or a background color is required'
+        });
+      }
+      if (data.items.length > 0 && (!data.backgroundColor || Boolean(data.imageUrl))) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['items'],
+          message: 'Subcategory showcase images are only allowed when using a background color'
         });
       }
     })
@@ -37,7 +54,8 @@ const updateHeroCardValidationSchema = z.object({
     textColor: hexColorSchema.optional(),
     categoryId: z.string().trim().min(1).optional(),
     sortOrder: z.number().int().min(0).optional(),
-    isActive: z.boolean().optional()
+    isActive: z.boolean().optional(),
+    items: z.array(heroCardItemSchema).max(4, 'At most 4 subcategory images are allowed').optional()
   })
 });
 

@@ -60,4 +60,47 @@ describe('HeroCard validation', () => {
     });
     expect(res.success).toBe(false);
   });
+
+  it('accepts up to 4 subcategory showcase images on a background color card', () => {
+    const res = HeroCardValidation.createHeroCardValidationSchema.safeParse({
+      body: {
+        title: 'Kitchen Essentials',
+        backgroundColor: '#1E3A8A',
+        categoryId: 'cat-1',
+        items: [
+          { imageUrl: '/uploads/hero-cards/1.png', subcategoryId: 'sub-1' },
+          { imageUrl: '/uploads/hero-cards/2.png', subcategoryId: 'sub-2' },
+          { imageUrl: '/uploads/hero-cards/3.png', subcategoryId: 'sub-3' }
+        ]
+      }
+    });
+    expect(res.success).toBe(true);
+  });
+
+  it('rejects more than 4 subcategory showcase images', () => {
+    const res = HeroCardValidation.createHeroCardValidationSchema.safeParse({
+      body: {
+        title: 'Too Many',
+        backgroundColor: '#1E3A8A',
+        categoryId: 'cat-1',
+        items: Array.from({ length: 5 }, (_, i) => ({
+          imageUrl: `/uploads/hero-cards/${i}.png`,
+          subcategoryId: `sub-${i}`
+        }))
+      }
+    });
+    expect(res.success).toBe(false);
+  });
+
+  it('rejects subcategory showcase images when background color is not used', () => {
+    const res = HeroCardValidation.createHeroCardValidationSchema.safeParse({
+      body: {
+        title: 'Image With Items',
+        imageUrl: '/uploads/hero-cards/bg.jpg',
+        categoryId: 'cat-1',
+        items: [{ imageUrl: '/uploads/hero-cards/1.png', subcategoryId: 'sub-1' }]
+      }
+    });
+    expect(res.success).toBe(false);
+  });
 });

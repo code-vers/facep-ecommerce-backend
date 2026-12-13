@@ -145,31 +145,48 @@ model Category {
 }
 
 model HeroCard {
-  id              String   @id @default(uuid())
+  id              String         @id @default(uuid())
   title           String
   subtitle        String?
-  imageUrl        String?  @map("image_url")
-  backgroundColor String?  @map("background_color")
-  textColor       String   @default("#FFFFFF") @map("text_color")
-  categoryId      String   @map("category_id")
-  category        Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  sortOrder       Int      @default(0) @map("sort_order")
-  isActive        Boolean  @default(true) @map("is_active")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  imageUrl        String?        @map("image_url")
+  backgroundColor String?        @map("background_color")
+  textColor       String         @default("#FFFFFF") @map("text_color")
+  categoryId      String         @map("category_id")
+  category        Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  items           HeroCardItem[]
+  sortOrder       Int            @default(0) @map("sort_order")
+  isActive        Boolean        @default(true) @map("is_active")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
 
   @@index([isActive, sortOrder])
   @@map("hero_cards")
 }
 
+model HeroCardItem {
+  id            String      @id @default(uuid())
+  heroCardId    String      @map("hero_card_id")
+  heroCard      HeroCard    @relation(fields: [heroCardId], references: [id], onDelete: Cascade)
+  imageUrl      String      @map("image_url")
+  subcategoryId String      @map("subcategory_id")
+  subcategory   Subcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+  sortOrder     Int         @default(0) @map("sort_order")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  @@index([heroCardId])
+  @@map("hero_card_items")
+}
+
 model Subcategory {
-  id         String    @id @default(uuid())
-  name       String
-  categoryId String
-  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  products   Product[]
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id            String         @id @default(uuid())
+  name          String
+  categoryId    String
+  category      Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  products      Product[]
+  heroCardItems HeroCardItem[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@unique([name, categoryId])
   @@map("subcategories")
