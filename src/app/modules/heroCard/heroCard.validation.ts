@@ -22,7 +22,7 @@ const createHeroCardValidationSchema = z.object({
         ctx.addIssue({
           code: 'custom',
           path: ['imageUrl'],
-          message: 'Either an image or a background color is required'
+          message: 'Either media (image/video) or a background color is required'
         });
       }
     })

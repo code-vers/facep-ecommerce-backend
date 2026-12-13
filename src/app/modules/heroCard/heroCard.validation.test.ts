@@ -14,6 +14,18 @@ describe('HeroCard validation', () => {
     expect(res.success).toBe(true);
   });
 
+  it('accepts a card with an uploaded background video and category redirect', () => {
+    const res = HeroCardValidation.createHeroCardValidationSchema.safeParse({
+      body: {
+        title: 'Motion Campaign',
+        subtitle: 'Looping video highlight',
+        imageUrl: '/uploads/hero-cards/motion.mp4',
+        categoryId: 'cat-1'
+      }
+    });
+    expect(res.success).toBe(true);
+  });
+
   it('accepts a card with a solid background color instead of an image', () => {
     const res = HeroCardValidation.createHeroCardValidationSchema.safeParse({
       body: {

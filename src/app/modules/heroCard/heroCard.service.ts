@@ -89,7 +89,7 @@ const updateHeroCard = async (id: string, payload: UpdateHeroCardPayload) => {
       : payload.backgroundColor?.trim() || null;
 
   if (!nextImageUrl && !nextBgColor) {
-    throw new AppError(400, 'Either an image or a background color is required');
+    throw new AppError(400, 'Either media (image/video) or a background color is required');
   }
 
   return prisma.heroCard.update({
