@@ -89,6 +89,8 @@ model PlatformSettings {
   defaultTimezone   String   @default("Asia/Dhaka")
   commissionRate    Decimal  @default(0) @db.Decimal(5, 2)
   paymentGatewayFee Decimal  @default(0) @db.Decimal(5, 2)
+  heroBgColor       String?  @map("hero_bg_color")
+  heroBgAngle       Int      @default(90) @map("hero_bg_angle")
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 

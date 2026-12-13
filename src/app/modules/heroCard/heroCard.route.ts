@@ -8,7 +8,14 @@ import { HeroCardValidation } from './heroCard.validation';
 const router = express.Router();
 
 router.get('/', HeroCardController.getPublicHeroCards);
+router.get('/settings', HeroCardController.getHeroSectionSettings);
 router.get('/admin', auth(Role.ADMIN), HeroCardController.getAdminHeroCards);
+router.patch(
+  '/settings',
+  auth(Role.ADMIN),
+  validateRequest(HeroCardValidation.updateHeroSettingsValidationSchema),
+  HeroCardController.updateHeroSectionSettings
+);
 router.post(
   '/',
   auth(Role.ADMIN),

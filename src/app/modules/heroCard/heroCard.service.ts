@@ -216,10 +216,52 @@ const deleteHeroCard = async (id: string) => {
   return prisma.heroCard.delete({ where: { id } });
 };
 
+export interface HeroSectionSettingsPayload {
+  heroBgColor?: string | null;
+  heroBgAngle?: number;
+}
+
+const getHeroSectionSettings = async () => {
+  const settings = await prisma.platformSettings.upsert({
+    where: { id: 'platform' },
+    create: { id: 'platform' },
+    update: {},
+    select: {
+      heroBgColor: true,
+      heroBgAngle: true
+    }
+  });
+  return settings;
+};
+
+const updateHeroSectionSettings = async (payload: HeroSectionSettingsPayload) => {
+  const cleanColor =
+    payload.heroBgColor === undefined ? undefined : payload.heroBgColor?.trim() || null;
+
+  return prisma.platformSettings.upsert({
+    where: { id: 'platform' },
+    create: {
+      id: 'platform',
+      heroBgColor: cleanColor ?? null,
+      heroBgAngle: payload.heroBgAngle ?? 90
+    },
+    update: {
+      ...(cleanColor !== undefined ? { heroBgColor: cleanColor } : {}),
+      ...(payload.heroBgAngle !== undefined ? { heroBgAngle: payload.heroBgAngle } : {})
+    },
+    select: {
+      heroBgColor: true,
+      heroBgAngle: true
+    }
+  });
+};
+
 export const HeroCardService = {
   getPublicHeroCards,
   getAdminHeroCards,
   createHeroCard,
   updateHeroCard,
-  deleteHeroCard
+  deleteHeroCard,
+  getHeroSectionSettings,
+  updateHeroSectionSettings
 };

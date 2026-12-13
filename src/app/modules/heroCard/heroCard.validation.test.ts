@@ -103,4 +103,24 @@ describe('HeroCard validation', () => {
     });
     expect(res.success).toBe(false);
   });
+
+  it('validates hero section background settings color and angle', () => {
+    expect(
+      HeroCardValidation.updateHeroSettingsValidationSchema.safeParse({
+        body: { heroBgColor: '#FFF3E0', heroBgAngle: 90 }
+      }).success
+    ).toBe(true);
+
+    expect(
+      HeroCardValidation.updateHeroSettingsValidationSchema.safeParse({
+        body: { heroBgColor: null }
+      }).success
+    ).toBe(true);
+
+    expect(
+      HeroCardValidation.updateHeroSettingsValidationSchema.safeParse({
+        body: { heroBgColor: 'invalid-color' }
+      }).success
+    ).toBe(false);
+  });
 });

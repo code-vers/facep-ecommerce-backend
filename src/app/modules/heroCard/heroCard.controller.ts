@@ -53,10 +53,32 @@ const deleteHeroCard: RequestHandler = catchAsync(async (req, res) => {
   });
 });
 
+const getHeroSectionSettings: RequestHandler = catchAsync(async (_req, res) => {
+  const result = await HeroCardService.getHeroSectionSettings();
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Hero section settings retrieved successfully',
+    data: result
+  });
+});
+
+const updateHeroSectionSettings: RequestHandler = catchAsync(async (req, res) => {
+  const result = await HeroCardService.updateHeroSectionSettings(req.body);
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Hero section background updated successfully',
+    data: result
+  });
+});
+
 export const HeroCardController = {
   getPublicHeroCards,
   getAdminHeroCards,
   createHeroCard,
   updateHeroCard,
-  deleteHeroCard
+  deleteHeroCard,
+  getHeroSectionSettings,
+  updateHeroSectionSettings
 };
