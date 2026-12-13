@@ -40,7 +40,11 @@ app.use(
   '/api',
   rateLimit({
     windowMs: config.rateLimit.windowMs,
-    limit: config.rateLimit.max,
+    limit: (req) =>
+      req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS'
+        ? Math.max(config.rateLimit.max, 2000)
+        : Math.max(config.rateLimit.max, 300),
+    skip: () => config.nodeEnv === 'development' || config.nodeEnv === 'test',
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: {
