@@ -17,6 +17,7 @@ import { DashboardRoutes } from '../modules/dashboard/dashboard.routes';
 import { ReviewRoutes } from '../modules/review/review.routes';
 import { StorefrontRoutes } from '../modules/storefront/storefront.routes';
 import { CouponRoutes } from '../modules/coupon/coupon.route';
+import { HeroCardRoutes } from '../modules/heroCard/heroCard.route';
 
 const router = Router();
 
@@ -88,6 +89,10 @@ const moduleRoutes = [
   {
     path: '/coupons',
     route: CouponRoutes
+  },
+  {
+    path: '/hero-cards',
+    route: HeroCardRoutes
   }
 ];
 

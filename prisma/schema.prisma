@@ -137,10 +137,29 @@ model Category {
   isActive      Boolean       @default(true)
   subcategories Subcategory[]
   products      Product[]
+  heroCards     HeroCard[]
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
   @@map("categories")
+}
+
+model HeroCard {
+  id              String   @id @default(uuid())
+  title           String
+  subtitle        String?
+  imageUrl        String?  @map("image_url")
+  backgroundColor String?  @map("background_color")
+  textColor       String   @default("#FFFFFF") @map("text_color")
+  categoryId      String   @map("category_id")
+  category        Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  sortOrder       Int      @default(0) @map("sort_order")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@map("hero_cards")
 }
 
 model Subcategory {
