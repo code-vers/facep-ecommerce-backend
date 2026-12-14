@@ -91,6 +91,10 @@ model PlatformSettings {
   paymentGatewayFee Decimal  @default(0) @db.Decimal(5, 2)
   heroBgColor       String?  @map("hero_bg_color")
   heroBgAngle       Int      @default(90) @map("hero_bg_angle")
+  topNavColor1      String?  @map("top_nav_color_1")
+  topNavColor2      String?  @map("top_nav_color_2")
+  subNavColor1      String?  @map("sub_nav_color_1")
+  subNavColor2      String?  @map("sub_nav_color_2")
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 

@@ -219,40 +219,60 @@ const deleteHeroCard = async (id: string) => {
 export interface HeroSectionSettingsPayload {
   heroBgColor?: string | null;
   heroBgAngle?: number;
+  topNavColor1?: string | null;
+  topNavColor2?: string | null;
+  subNavColor1?: string | null;
+  subNavColor2?: string | null;
 }
 
+const settingsSelect = {
+  heroBgColor: true,
+  heroBgAngle: true,
+  topNavColor1: true,
+  topNavColor2: true,
+  subNavColor1: true,
+  subNavColor2: true
+};
+
+const normalizeOptionalColor = (value: string | null | undefined) =>
+  value === undefined ? undefined : value?.trim() || null;
+
 const getHeroSectionSettings = async () => {
-  const settings = await prisma.platformSettings.upsert({
+  return prisma.platformSettings.upsert({
     where: { id: 'platform' },
     create: { id: 'platform' },
     update: {},
-    select: {
-      heroBgColor: true,
-      heroBgAngle: true
-    }
+    select: settingsSelect
   });
-  return settings;
 };
 
 const updateHeroSectionSettings = async (payload: HeroSectionSettingsPayload) => {
-  const cleanColor =
-    payload.heroBgColor === undefined ? undefined : payload.heroBgColor?.trim() || null;
+  const heroBgColor = normalizeOptionalColor(payload.heroBgColor);
+  const topNavColor1 = normalizeOptionalColor(payload.topNavColor1);
+  const topNavColor2 = normalizeOptionalColor(payload.topNavColor2);
+  const subNavColor1 = normalizeOptionalColor(payload.subNavColor1);
+  const subNavColor2 = normalizeOptionalColor(payload.subNavColor2);
 
   return prisma.platformSettings.upsert({
     where: { id: 'platform' },
     create: {
       id: 'platform',
-      heroBgColor: cleanColor ?? null,
-      heroBgAngle: payload.heroBgAngle ?? 90
+      heroBgColor: heroBgColor ?? null,
+      heroBgAngle: payload.heroBgAngle ?? 90,
+      topNavColor1: topNavColor1 ?? null,
+      topNavColor2: topNavColor2 ?? null,
+      subNavColor1: subNavColor1 ?? null,
+      subNavColor2: subNavColor2 ?? null
     },
     update: {
-      ...(cleanColor !== undefined ? { heroBgColor: cleanColor } : {}),
-      ...(payload.heroBgAngle !== undefined ? { heroBgAngle: payload.heroBgAngle } : {})
+      ...(heroBgColor !== undefined ? { heroBgColor } : {}),
+      ...(payload.heroBgAngle !== undefined ? { heroBgAngle: payload.heroBgAngle } : {}),
+      ...(topNavColor1 !== undefined ? { topNavColor1 } : {}),
+      ...(topNavColor2 !== undefined ? { topNavColor2 } : {}),
+      ...(subNavColor1 !== undefined ? { subNavColor1 } : {}),
+      ...(subNavColor2 !== undefined ? { subNavColor2 } : {})
     },
-    select: {
-      heroBgColor: true,
-      heroBgAngle: true
-    }
+    select: settingsSelect
   });
 };
 

@@ -107,19 +107,26 @@ describe('HeroCard validation', () => {
   it('validates hero section background settings color and angle', () => {
     expect(
       HeroCardValidation.updateHeroSettingsValidationSchema.safeParse({
-        body: { heroBgColor: '#FFF3E0', heroBgAngle: 90 }
+        body: {
+          heroBgColor: '#FFF3E0',
+          heroBgAngle: 90,
+          topNavColor1: '#1D4ED8',
+          topNavColor2: '#FB923C',
+          subNavColor1: '#1E3A8A',
+          subNavColor2: '#C2410C'
+        }
       }).success
     ).toBe(true);
 
     expect(
       HeroCardValidation.updateHeroSettingsValidationSchema.safeParse({
-        body: { heroBgColor: null }
+        body: { heroBgColor: null, topNavColor1: null, subNavColor2: null }
       }).success
     ).toBe(true);
 
     expect(
       HeroCardValidation.updateHeroSettingsValidationSchema.safeParse({
-        body: { heroBgColor: 'invalid-color' }
+        body: { topNavColor1: 'invalid-color' }
       }).success
     ).toBe(false);
   });

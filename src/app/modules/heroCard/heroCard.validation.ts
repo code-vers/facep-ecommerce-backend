@@ -62,7 +62,11 @@ const updateHeroCardValidationSchema = z.object({
 const updateHeroSettingsValidationSchema = z.object({
   body: z.object({
     heroBgColor: hexColorSchema.nullable().optional(),
-    heroBgAngle: z.number().int().min(0).max(360).optional()
+    heroBgAngle: z.number().int().min(0).max(360).optional(),
+    topNavColor1: hexColorSchema.nullable().optional(),
+    topNavColor2: hexColorSchema.nullable().optional(),
+    subNavColor1: hexColorSchema.nullable().optional(),
+    subNavColor2: hexColorSchema.nullable().optional()
   })
 });
 
