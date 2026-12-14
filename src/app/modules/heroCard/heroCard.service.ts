@@ -221,8 +221,10 @@ export interface HeroSectionSettingsPayload {
   heroBgAngle?: number;
   topNavColor1?: string | null;
   topNavColor2?: string | null;
+  topNavStartSlot?: number;
   subNavColor1?: string | null;
   subNavColor2?: string | null;
+  subNavStartSlot?: number;
 }
 
 const settingsSelect = {
@@ -230,8 +232,12 @@ const settingsSelect = {
   heroBgAngle: true,
   topNavColor1: true,
   topNavColor2: true,
+  topNavStartSlot: true,
+  topNavSwitchedAt: true,
   subNavColor1: true,
-  subNavColor2: true
+  subNavColor2: true,
+  subNavStartSlot: true,
+  subNavSwitchedAt: true
 };
 
 const normalizeOptionalColor = (value: string | null | undefined) =>
@@ -252,6 +258,7 @@ const updateHeroSectionSettings = async (payload: HeroSectionSettingsPayload) =>
   const topNavColor2 = normalizeOptionalColor(payload.topNavColor2);
   const subNavColor1 = normalizeOptionalColor(payload.subNavColor1);
   const subNavColor2 = normalizeOptionalColor(payload.subNavColor2);
+  const now = new Date();
 
   return prisma.platformSettings.upsert({
     where: { id: 'platform' },
@@ -261,16 +268,26 @@ const updateHeroSectionSettings = async (payload: HeroSectionSettingsPayload) =>
       heroBgAngle: payload.heroBgAngle ?? 90,
       topNavColor1: topNavColor1 ?? null,
       topNavColor2: topNavColor2 ?? null,
+      topNavStartSlot: payload.topNavStartSlot ?? 0,
+      topNavSwitchedAt: now,
       subNavColor1: subNavColor1 ?? null,
-      subNavColor2: subNavColor2 ?? null
+      subNavColor2: subNavColor2 ?? null,
+      subNavStartSlot: payload.subNavStartSlot ?? 0,
+      subNavSwitchedAt: now
     },
     update: {
       ...(heroBgColor !== undefined ? { heroBgColor } : {}),
       ...(payload.heroBgAngle !== undefined ? { heroBgAngle: payload.heroBgAngle } : {}),
       ...(topNavColor1 !== undefined ? { topNavColor1 } : {}),
       ...(topNavColor2 !== undefined ? { topNavColor2 } : {}),
+      ...(payload.topNavStartSlot !== undefined
+        ? { topNavStartSlot: payload.topNavStartSlot, topNavSwitchedAt: now }
+        : {}),
       ...(subNavColor1 !== undefined ? { subNavColor1 } : {}),
-      ...(subNavColor2 !== undefined ? { subNavColor2 } : {})
+      ...(subNavColor2 !== undefined ? { subNavColor2 } : {}),
+      ...(payload.subNavStartSlot !== undefined
+        ? { subNavStartSlot: payload.subNavStartSlot, subNavSwitchedAt: now }
+        : {})
     },
     select: settingsSelect
   });

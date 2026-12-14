@@ -112,11 +112,19 @@ describe('HeroCard validation', () => {
           heroBgAngle: 90,
           topNavColor1: '#1D4ED8',
           topNavColor2: '#FB923C',
+          topNavStartSlot: 1,
           subNavColor1: '#1E3A8A',
-          subNavColor2: '#C2410C'
+          subNavColor2: '#C2410C',
+          subNavStartSlot: 0
         }
       }).success
     ).toBe(true);
+
+    expect(
+      HeroCardValidation.updateHeroSettingsValidationSchema.safeParse({
+        body: { topNavStartSlot: 2 }
+      }).success
+    ).toBe(false);
 
     expect(
       HeroCardValidation.updateHeroSettingsValidationSchema.safeParse({

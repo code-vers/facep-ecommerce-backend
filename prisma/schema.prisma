@@ -93,8 +93,12 @@ model PlatformSettings {
   heroBgAngle       Int      @default(90) @map("hero_bg_angle")
   topNavColor1      String?  @map("top_nav_color_1")
   topNavColor2      String?  @map("top_nav_color_2")
+  topNavStartSlot   Int      @default(0) @map("top_nav_start_slot")
+  topNavSwitchedAt  DateTime @default(now()) @map("top_nav_switched_at")
   subNavColor1      String?  @map("sub_nav_color_1")
   subNavColor2      String?  @map("sub_nav_color_2")
+  subNavStartSlot   Int      @default(0) @map("sub_nav_start_slot")
+  subNavSwitchedAt  DateTime @default(now()) @map("sub_nav_switched_at")
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 

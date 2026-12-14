@@ -65,8 +65,10 @@ const updateHeroSettingsValidationSchema = z.object({
     heroBgAngle: z.number().int().min(0).max(360).optional(),
     topNavColor1: hexColorSchema.nullable().optional(),
     topNavColor2: hexColorSchema.nullable().optional(),
+    topNavStartSlot: z.number().int().min(0).max(1).optional(),
     subNavColor1: hexColorSchema.nullable().optional(),
-    subNavColor2: hexColorSchema.nullable().optional()
+    subNavColor2: hexColorSchema.nullable().optional(),
+    subNavStartSlot: z.number().int().min(0).max(1).optional()
   })
 });
 
